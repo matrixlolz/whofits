@@ -91,3 +91,24 @@ test('at home, people use their own script', () => {
   assert.equal(tryForm('<input autocomplete="given-name" minlength="2">', [yo]).fits.length, 1)
   assert.equal(tryForm('<input autocomplete="given-name" minlength="2">', [yo], { home: true }).turnedAway.length, 1)
 })
+
+test('country selects only accept choices a person can select', () => {
+  const iceland = someone('is/thorunn-bjornsdottir')
+  assert.ok(iceland)
+  for (const html of [
+    '<select autocomplete="country" required><option disabled value="IS">Iceland</option><option value="JP">Japan</option></select>',
+    '<select autocomplete="country" required><optgroup disabled label="Unavailable"><option value="IS">Iceland</option></optgroup><optgroup label="Available"><option value="JP">Japan</option></optgroup></select>',
+    '<select autocomplete="country" required></select>',
+    '<select autocomplete="country" required><option value="IS" disabled>Iceland</option></select>'
+  ]) {
+    const result = tryForm(html, [iceland])
+    assert.equal(result.fits.length, 0, html)
+    assert.equal(result.turnedAway[0].problems[0].what, "isn't in the list")
+  }
+  for (const html of [
+    '<select autocomplete="country" required><option value="IS">Iceland</option></select>',
+    '<select autocomplete="country" disabled><option value="IS">Iceland</option></select><input autocomplete="country">',
+    '<select autocomplete="country"><option disabled={false} value="IS">Iceland</option></select>',
+    '<select autocomplete="country"><optgroup label="Unavailable" disabled><option value="JP">Japan<optgroup label="Available"><option value="IS">Iceland</select>'
+  ]) assert.equal(tryForm(html, [iceland]).fits.length, 1, html)
+})
