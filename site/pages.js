@@ -22,6 +22,16 @@ export function makePages ({ people, places, mistakes }) {
   const turned = (mistake) => people.filter((person) => met.get(person.id).some((item) => item.mistake.id === mistake.id))
   const missing = all.filter((place) => !place.told && !from(place.code).length)
   const makers = [...new Set([...people, ...all, ...mistakes].flatMap((item) => [...(item.by ?? []), ...(item.locals ?? [])]))]
+  const ownName = (place) => {
+    try {
+      const name = new Intl.DisplayNames(place.locale, { type: 'region' }).of(place.code.toUpperCase())
+      return name && name !== place.name ? name : ''
+    } catch {
+      return ''
+    }
+  }
+  const findText = (place) => [place.name, place.code, ownName(place)].filter(Boolean).join(' ').toLowerCase()
+
 
   function page (path, { title, description, body, scripts = [], search = true }) {
     const up = path === '404' ? '/whofits/' : '../'.repeat(path ? path.split('/').length : 0) || './'
@@ -107,9 +117,9 @@ ${sample.slice(0, 4).map(({ person, problems }) => esc(`${shown(person)}, ${pers
   })
 
   function album (up) {
-    return `<ul class="album" id="album">${all.map((place) => {
+    return `<p class="found" id="found" role="status"></p><ul class="album" id="album">${all.map((place) => {
       const told = place.told || from(place.code).length
-      return `<li data-find="${esc((place.name + ' ' + place.code).toLowerCase())}"><a${told ? ` class="told" style="--c:${colorOf(place.code)}"` : ''} href="${up}${place.slug}/">${place.code.toUpperCase()}<small lang="en">${esc(place.name)}</small></a></li>`
+      return `<li data-find="${esc(findText(place))}"><a${told ? ` class="told" style="--c:${colorOf(place.code)}"` : ''} href="${up}${place.slug}/">${place.code.toUpperCase()}<small lang="en">${esc(place.name)}</small></a></li>`
     }).join('')}</ul>`
   }
 
@@ -248,7 +258,7 @@ ${mistake.form ? `<div class="mock">${mistake.form.replace(/ required/g, '')}<p 
       scripts: ['album.js'],
       body: (up) => `<section class="band"><div class="in stack"><h1>${esc(item.title)}</h1><p>${item.intro}</p>
 <input class="search" type="search" id="find" placeholder="Find a place" aria-label="Find a place">
-<div class="scroll"><table><thead><tr>${item.columns.map((name) => `<th scope="col">${name}</th>`).join('')}</tr></thead><tbody id="album">${item.places().map((place) => `<tr data-find="${esc((place.name + ' ' + place.code).toLowerCase())}">${item.cells(place, up).map((text) => `<td>${text}</td>`).join('')}</tr>`).join('\n')}</tbody></table></div>
+<div class="scroll"><table><thead><tr>${item.columns.map((name) => `<th scope="col">${name}</th>`).join('')}</tr></thead><tbody id="album">${item.places().map((place) => `<tr data-find="${esc(findText(place))}">${item.cells(place, up).map((text) => `<td>${text}</td>`).join('')}</tr>`).join('\n')}</tbody></table></div>
 <div class="note"><h2>Is your country right?</h2><p>Lines with a star were written by people. The others come straight from the published tables. If yours is wrong, open its page and tell us.</p></div></div></section>`
     })
   }
