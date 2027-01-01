@@ -92,23 +92,40 @@ test('at home, people use their own script', () => {
   assert.equal(tryForm('<input autocomplete="given-name" minlength="2">', [yo], { home: true }).turnedAway.length, 1)
 })
 
-test('country selects only accept choices a person can select', () => {
-  const iceland = someone('is/thorunn-bjornsdottir')
-  assert.ok(iceland)
-  for (const html of [
-    '<select autocomplete="country" required><option disabled value="IS">Iceland</option><option value="JP">Japan</option></select>',
-    '<select autocomplete="country" required><optgroup disabled label="Unavailable"><option value="IS">Iceland</option></optgroup><optgroup label="Available"><option value="JP">Japan</option></optgroup></select>',
-    '<select autocomplete="country" required></select>',
-    '<select autocomplete="country" required><option value="IS" disabled>Iceland</option></select>'
+test('a list that a program fills in turns nobody away', () => {
+  const choose = '<option value="">Choose</option>'
+  for (const inside of ['', '{options}', choose, `${choose}{options}`, `${choose}{countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}`, '<option v-for="c in countries" :value="c.code">{{ c.name }}</option>']) {
+    const { turnedAway } = tryForm(`<label>Country <select autocomplete="country" required>${inside}</select></label>`, people)
+    assert.equal(turnedAway.length, 0, inside)
+  }
+  assert.ok(tryForm(`<select autocomplete="country" required>${choose}<option value="IS">Iceland</option></select>`, people).turnedAway.length > 0)
+})
+
+test('static select choices are usable, while unknown dynamic lists remain unknown', () => {
+  const iceland = { id: 'is/synthetic', place: 'is', placeName: 'Iceland' }
+  const check = (inside) => tryForm(`<select autocomplete="country" required>${inside}</select>`, [iceland])
+  for (const inside of [
+    '<option disabled value="IS">Iceland</option>',
+    '<option disabled value="IS">Iceland</option><option value="JP">Japan</option>',
+    '<optgroup disabled label="Unavailable"><option value="IS">Iceland</option></optgroup><option value="JP">Japan</option>',
+    '<option value="">Choose</option><option disabled value="IS">Iceland</option>',
+    '<option value="">Iceland</option><option value="JP">Japan</option>'
   ]) {
-    const result = tryForm(html, [iceland])
-    assert.equal(result.fits.length, 0, html)
+    const result = check(inside)
+    assert.equal(result.fits.length, 0, inside)
     assert.equal(result.turnedAway[0].problems[0].what, "isn't in the list")
   }
-  for (const html of [
-    '<select autocomplete="country" required><option value="IS">Iceland</option></select>',
-    '<select autocomplete="country" disabled><option value="IS">Iceland</option></select><input autocomplete="country">',
-    '<select autocomplete="country"><option disabled={false} value="IS">Iceland</option></select>',
-    '<select autocomplete="country"><optgroup label="Unavailable" disabled><option value="JP">Japan<optgroup label="Available"><option value="IS">Iceland</select>'
-  ]) assert.equal(tryForm(html, [iceland]).fits.length, 1, html)
+  for (const inside of [
+    '<option value="IS">Iceland</option>',
+    '<option disabled={false} value="IS">Iceland</option>',
+    '<optgroup disabled><option value="JP">Japan<optgroup label="Available"><option value="IS">Iceland',
+    '<option disabled value="JP">Japan</option><option value="IS">Iceland</option>',
+    '',
+    '<option value="">Choose</option>',
+    '<option disabled value="IS">Iceland</option>{options}',
+    '<option v-for="c in countries" :value="c.code">{{ c.name }}</option>'
+  ]) assert.equal(check(inside).fits.length, 1, inside)
+  const fields = readForm('<select autocomplete="country"><optgroup disabled><option value="IS">Iceland</select><select autocomplete="country"><option value="IS">Iceland</select>')
+  assert.equal(fields[0].optionsUnavailable, true)
+  assert.deepEqual(fields[1].options, [{ value: 'IS', text: 'Iceland' }])
 })

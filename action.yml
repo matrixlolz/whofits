@@ -1,0 +1,18 @@
+name: WhoFits
+description: Shows who the sign-up forms in a pull request turn away.
+inputs:
+  files:
+    description: The forms to try, with spaces between them. If a name has a space in it, write one file on each line.
+    required: true
+  allow:
+    description: How many people a form may turn away before the check fails.
+    default: '0'
+runs:
+  using: composite
+  steps:
+    # The names of the files stay in env, so the shell never reads them as a command.
+    - shell: bash
+      run: node "$GITHUB_ACTION_PATH/scripts/action.js"
+      env:
+        FILES: ${{ inputs.files }}
+        ALLOW: ${{ inputs.allow }}

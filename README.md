@@ -41,6 +41,28 @@ npx github:matrixlolz/whofits help
 
 It ends with an error code when somebody is turned away, so you can put it in your checks. `--only de,at,ch` tries people from some countries only, and `--json` gives the answers as data.
 
+### In your pull requests
+
+Somebody changes a form, and a neighbour can't sign up any more. This check says so before it is merged. Put it into `.github/workflows/forms.yml`:
+
+```yaml
+name: Forms
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  whofits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: matrixlolz/whofits@main
+        with:
+          files: src/signup.html src/checkout.html
+          allow: 3
+```
+
+The summary of the run lists who is turned away, and why. `allow` is how many people each form may turn away before the check fails, and without it that is nobody. New people join WhoFits all the time, so a form that passes today can fail next month. If you don't want that, write the number of a commit instead of `main`. If the name of a file has a space in it, start with `files: |` and write one file on each line.
+
 ### In your own tests
 
 A form can look fine, and the code behind it still says no. Send everybody through your own function:
@@ -88,7 +110,7 @@ All of them are made up. Their phone numbers were set aside for films or are pub
 
 `people/`, `places/` and `mistakes/` hold what people add, one small file for each. `lib/` reads forms and tries people in them, and it is the same code on the website, on the command line and in the tests. `site/` is the website. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to join in.
 
-WhoFits was built with [Claude Code](https://claude.com/claude-code) and is looked after by [matrixlolz](https://github.com/matrixlolz).
+WhoFits is looked after by [matrixlolz](https://github.com/matrixlolz).
 
 ## Licence
 
