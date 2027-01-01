@@ -22,6 +22,22 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: node scripts/review.js
+  action:
+    name: Action for pull requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - run: |
+          echo '<label>Name <input autocomplete="name" required></label>' > name.html
+          echo '<label>Last name <input autocomplete="family-name" required></label>' > 'last name.html'
+      - uses: ./
+        with:
+          files: |
+            name.html
+            last name.html
+          allow: 1000
   code:
     name: Tool and website
     runs-on: ${{ matrix.os }}

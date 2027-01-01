@@ -7,10 +7,9 @@ import { pathToFileURL } from 'node:url'
 import { loadPeople, loadPlaces, loadMistakes, fictionPhones, root } from '../lib/load.js'
 import { checkPerson, checkPlace, checkMistake } from '../lib/check.js'
 import { parseJson } from '../lib/json.js'
+import { plain } from '../lib/plain.js'
 import { meet } from '../lib/try.js'
 
-// Text from a pull request goes into a report, so it may not bring its own formatting.
-const plain = (text) => String(text).replace(/[\\`*_{}[\]()#+!|<>~@]/g, (c) => `\\${c}`).replace(/\n/g, ' ')
 const lines = []
 let wrong = 0
 

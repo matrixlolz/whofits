@@ -13,7 +13,7 @@ test.after(() => rmSync(folder, { recursive: true, force: true }))
 
 // A copy of the tool with a few people in it. New people and places never change what these tests see.
 const copy = join(folder, 'copy')
-for (const part of ['bin', 'lib', 'mistakes', 'tables', 'package.json', 'places/is.json', 'places/kr.json', ...FEW.map((id) => `people/${id}.json`)]) cpSync(join(root, part), join(copy, part), { recursive: true })
+for (const part of ['bin', 'lib', 'scripts/action.js', 'mistakes', 'tables', 'package.json', 'places/is.json', 'places/kr.json', ...FEW.map((id) => `people/${id}.json`)]) cpSync(join(root, part), join(copy, part), { recursive: true })
 const run = (args, options = {}) => spawnSync(process.execPath, [join(options.from ?? copy, 'bin', 'whofits.js'), ...args], { encoding: 'utf8', cwd: folder, env: { ...process.env, NO_COLOR: '1' }, ...options })
 
 test('tries a file, and ends with an error when somebody is turned away', () => {
@@ -33,6 +33,50 @@ test('says so when it does not understand a form', () => {
   const nothing = run(['nothing.html'])
   assert.equal(nothing.status, 2)
   assert.match(nothing.stderr, /no file called nothing.html/)
+})
+
+test('the action for pull requests', () => {
+  const summary = join(folder, 'summary.md')
+  const act = (files, allow = '0') => {
+    rmSync(summary, { force: true })
+    const { status, stdout } = spawnSync(process.execPath, [join(copy, 'scripts', 'action.js')], { encoding: 'utf8', cwd: folder, env: { ...process.env, FILES: files, ALLOW: allow, GITHUB_STEP_SUMMARY: summary } })
+    const text = readFileSync(summary, 'utf8')
+    assert.equal(stdout.trim(), text.trim())
+    return { status, text }
+  }
+  writeFileSync(join(folder, 'good.html'), '<input autocomplete="name" required>')
+  writeFileSync(join(folder, 'bad.html'), '<label>Last name <input autocomplete="family-name" required></label><label>Pet <input name="pet"></label>')
+  assert.equal(act('good.html').status, 0)
+
+  const both = act(' good.html  bad.html ')
+  assert.equal(both.status, 1)
+  assert.match(both.text, /### ✅ good\.html\n\nAll 7 people get through\./)
+  assert.match(both.text, /### ❌ bad\.html\n\nThis form turns away 1 of 7 people\.\n\n- \[Suryani\]\(https:\S+\), Indonesia\n {2}- Last name: must be filled in, but there is nothing to type\n/)
+  assert.match(both.text, /Not tried, because we can't tell what they ask for: Pet\./)
+  const allowed = act('bad.html', '1')
+  assert.equal(allowed.status, 0)
+  assert.match(allowed.text, /✅ bad\.html[^]*Up to 1 are allowed/)
+
+  // Names of files that look like something else.
+  for (const name of ['my form.html', 'people', '--home', '$(exit 9).html']) {
+    writeFileSync(join(folder, name), '<input autocomplete="name" required>')
+    assert.equal(act(`${name}\n`).status, 0, name)
+  }
+
+  // Nobody was tried, so it must not look as if everything is fine.
+  writeFileSync(join(folder, 'empty.html'), '<div id="app"></div>')
+  writeFileSync(join(folder, 'unknown.html'), '<input name="q">')
+  for (const [files, says] of [['', /No files/], ['gone.html', /There is no file/], ['empty.html', /no form field/], ['unknown.html', /autocomplete attribute/]]) {
+    const { status, text } = act(files)
+    assert.equal(status, 1, files)
+    assert.match(text, says)
+  }
+  for (const allow of ['many', '-1', '1.5']) assert.match(act('good.html', allow).text, /whole number/)
+
+  // A form can't put its own links, pictures or commands for the runner into the summary.
+  writeFileSync(join(folder, 'nasty.html'), '<label>::error::x\n::error::![x](https://example.com) <b> <input autocomplete="family-name" required></label>')
+  const { text } = act('nasty.html')
+  assert.ok(!/^\s*::/m.test(text) && !/!\[x\]|<b>/.test(text), text)
 })
 
 test('the other commands work', () => {
