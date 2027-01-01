@@ -91,3 +91,12 @@ test('at home, people use their own script', () => {
   assert.equal(tryForm('<input autocomplete="given-name" minlength="2">', [yo]).fits.length, 1)
   assert.equal(tryForm('<input autocomplete="given-name" minlength="2">', [yo], { home: true }).turnedAway.length, 1)
 })
+
+test('a list that a program fills in turns nobody away', () => {
+  const choose = '<option value="">Choose</option>'
+  for (const inside of ['', '{options}', choose, `${choose}{options}`, `${choose}{countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}`, '<option v-for="c in countries" :value="c.code">{{ c.name }}</option>']) {
+    const { turnedAway } = tryForm(`<label>Country <select autocomplete="country" required>${inside}</select></label>`, people)
+    assert.equal(turnedAway.length, 0, inside)
+  }
+  assert.ok(tryForm(`<select autocomplete="country" required>${choose}<option value="IS">Iceland</option></select>`, people).turnedAway.length > 0)
+})
