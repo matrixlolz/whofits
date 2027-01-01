@@ -88,7 +88,7 @@ All of them are made up. Their phone numbers were set aside for films or are pub
 
 `people/`, `places/` and `mistakes/` hold what people add, one small file for each. `lib/` reads forms and tries people in them, and it is the same code on the website, on the command line and in the tests. `site/` is the website. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to join in.
 
-WhoFits was built with [Claude Code](https://claude.com/claude-code) and is looked after by [matrixlolz](https://github.com/matrixlolz).
+WhoFits is looked after by [matrixlolz](https://github.com/matrixlolz).
 
 ## Licence
 
