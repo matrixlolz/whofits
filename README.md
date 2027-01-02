@@ -61,7 +61,7 @@ jobs:
           allow: 3
 ```
 
-The summary of the run lists who is turned away, and why. `allow` is how many people each form may turn away before the check fails, and without it that is nobody. New people join WhoFits all the time, so a form that passes today can fail next month. If you don't want that, write the number of a commit instead of `main`. If the name of a file has a space in it, start with `files: |` and write one file on each line.
+The summary of the run lists who is turned away, and why. `allow` is how many people each form may turn away before the check fails, and without it that is nobody. New people join WhoFits all the time, so a form that passes today can fail next month. If you don't want that, write the number of a commit instead of `main`. If the name of a file has a space in it, start with `files: |` and write one file on each line. The Action only reads regular local files inside the checkout; a missing file or an inconclusive check fails regardless of `allow`.
 
 ### In your own tests
 
