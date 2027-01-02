@@ -33,6 +33,22 @@ test('reads JSX', () => {
   assert.equal(field.pattern, '[A-Z]+')
 })
 
+test('leaves out fields in a disabled fieldset', () => {
+  const names = (html) => readForm(html).map((field) => field.name)
+  assert.deepEqual(names('<fieldset disabled><input name="city"></fieldset><input name="zip">'), ['zip'])
+  assert.deepEqual(names('<fieldset disabled><fieldset><input name="city"></fieldset><input name="tel"></fieldset><input name="zip">'), ['zip'])
+  assert.deepEqual(names('<fieldset><fieldset disabled><input name="city"></fieldset><input name="tel"></fieldset>'), ['tel'])
+  assert.deepEqual(names('<fieldset disabled={false}><input name="city"></fieldset>'), ['city'])
+  assert.deepEqual(names('</fieldset><input name="city">'), ['city'])
+})
+
+test('leaves out a hidden field, but not a hidden part of the form', () => {
+  const names = (html) => readForm(html).map((field) => field.name)
+  assert.deepEqual(names('<input name="city" required hidden><select name="country" hidden><option value="IS">Iceland</select><input name="zip">'), ['zip'])
+  assert.deepEqual(names('<input name="city" hidden={false}>'), ['city'])
+  assert.deepEqual(names('<div hidden><input name="city"></div>'), ['city'])
+})
+
 test('leaves out what nobody types into', () => {
   assert.equal(readForm('<input type="hidden" name="name"><input type="checkbox" name="name"><input type="password"><input name="city" disabled><button name="name">x</button>').length, 0)
   assert.equal(readForm('<!-- <input name="city"> --><script>"<input name=city>"</script><style><input name="city"></style>').length, 0)
