@@ -145,3 +145,10 @@ test('static select choices are usable, while unknown dynamic lists remain unkno
   assert.equal(fields[0].optionsUnavailable, true)
   assert.deepEqual(fields[1].options, [{ value: 'IS', text: 'Iceland' }])
 })
+
+test('keeps a field that the program switches off for a moment', () => {
+  const names = (html) => readForm(html).map((field) => field.name)
+  assert.deepEqual(names('<input name="city" disabled={sending}><input name="zip" readOnly={!editing}>'), ['city', 'zip'])
+  assert.deepEqual(names('<fieldset disabled={sending}><input name="city"><input name="zip" hidden={!hasZip}></fieldset>'), ['city', 'zip'])
+  assert.deepEqual(names('<input name="city" disabled><input name="zip" disabled={true}><input name="tel" disabled="disabled"><input name="name" readonly="">'), [])
+})
