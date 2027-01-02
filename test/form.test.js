@@ -152,3 +152,38 @@ test('keeps a field that the program switches off for a moment', () => {
   assert.deepEqual(names('<fieldset disabled={sending}><input name="city"><input name="zip" hidden={!hasZip}></fieldset>'), ['city', 'zip'])
   assert.deepEqual(names('<input name="city" disabled><input name="zip" disabled={true}><input name="tel" disabled="disabled"><input name="name" readonly="">'), [])
 })
+
+test('distinguishes present HTML attributes from dynamic JSX expressions', () => {
+  const names = (html) => readForm(html).map((field) => field.name)
+  // Boolean HTML attributes are on by presence, even when their values say false.
+  assert.deepEqual(names('<input name="city" disabled="false"><input name="zip" readonly=0><input name="tel" hidden="until-found">'), [])
+  assert.deepEqual(names('<fieldset disabled="false"><input name="city"></fieldset><input name="zip">'), ['zip'])
+  assert.deepEqual(names('<input name="city" disabled={false}><input name="zip" disabled={sending}><input name="tel" disabled={0}><input name="name" disabled={""}>'), ['city', 'zip', 'tel', 'name'])
+  assert.deepEqual(names('<input name="city" disabled={"false"}><input name="zip" disabled={true}>'), [])
+  const iceland = { id: 'is/synthetic', place: 'is', placeName: 'Iceland' }
+  const check = (inside) => tryForm(`<select autocomplete="country" required>${inside}<option value="JP">Japan</option></select>`, [iceland])
+  assert.equal(check('<option disabled="false" value="IS">Iceland</option>').turnedAway.length, 1)
+  assert.equal(check('<optgroup disabled="false"><option value="IS">Iceland</option></optgroup>').turnedAway.length, 1)
+  assert.equal(check('<option disabled={sending} value="IS">Iceland</option>').fits.length, 1)
+})
+
+test('empty self-closing JSX groups do not disable their siblings', () => {
+  const names = (html) => readForm(html).map((field) => field.name)
+  assert.deepEqual(names('<><fieldset disabled /><input name="city" /></>'), ['city'])
+  assert.deepEqual(names('<fieldset disabled><fieldset /><input name="city" /></fieldset><input name="zip" />'), ['zip'])
+  const result = tryForm('<><fieldset disabled /><input autocomplete="family-name" required /></>', [someone('id/suryani')])
+  assert.equal(result.turnedAway.length, 1)
+  const [field] = readForm('<select autocomplete="country"><optgroup disabled /><option value="IS">Iceland</option></select>')
+  assert.deepEqual(field.options, [{ value: 'IS', text: 'Iceland' }])
+})
+
+test('the first direct legend of a disabled fieldset keeps its controls enabled', () => {
+  const names = (html) => readForm(html).map((field) => field.name)
+  assert.deepEqual(names('<fieldset disabled><legend>Choice <input name="city"></legend><legend><input name="zip"></legend><input name="tel"></fieldset><input name="name">'), ['city', 'name'])
+  assert.deepEqual(names('<fieldset disabled><div><legend><input name="city"></legend></div><legend><div><input name="zip"></div></legend></fieldset>'), ['zip'])
+  assert.deepEqual(names('<fieldset disabled><legend><fieldset disabled><legend><input name="city"></legend><input name="zip"></fieldset><input name="tel"></legend><input name="name"></fieldset>'), ['city', 'tel'])
+  assert.deepEqual(names('<fieldset disabled><fieldset><legend><input name="city"></legend></fieldset><legend><input name="zip" disabled></legend></fieldset>'), [])
+  assert.deepEqual(names('<fieldset disabled><legend /><legend><input name="city" /></legend></fieldset>'), [])
+  const result = tryForm('<fieldset disabled><legend><input autocomplete="family-name" required></legend></fieldset>', [someone('id/suryani')])
+  assert.equal(result.turnedAway.length, 1)
+})
